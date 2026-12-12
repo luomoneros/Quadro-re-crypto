@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quadro RW Binance</title>
+<meta name="claude:search" content="Calcolatore personale che legge i CSV della cronologia transazioni Binance e ricava i valori del quadro RW per le cripto-attività, anno d'imposta 2025: valore iniziale, finale, giorni e imposta 2 per mille. Aspetto da modulo fiscale azzurro e bianco, con prospetto per moneta.">
+<style>
+/* VOICE strumento fiscale, sobrio
+   IDEA il rigo del modulo: caselle bianche su fondo azzurro
+   PICTURE il rigo RW1 compilato, grande e vivo
+   COLOUR bianco, inchiostro, azzurro modulo, rosso per ciò che manca
+   TYPE Archivo, cifre tabellari
+   LAYOUT titolo, file, rigo; poi monete e controlli; su telefono una colonna */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d151b);--ink:light-dark(#10202c,#e9f1f6);--mute:light-dark(#47596a,#a5b8c6);--form:light-dark(#bfe0f3,#16384d);--cell:light-dark(#fff,#0d1c26);--line:light-dark(#8fb9d1,#34607a);--red:light-dark(#c2152b,#ff8390);--act:light-dark(#0b4f78,#8fd0f4);--actink:light-dark(#fff,#08222f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:23px;line-height:1.15;margin:0 0 12px}
+p{margin:0 0 12px;max-width:68ch}small,.m{font-size:14px;color:var(--mute)}
+button,.btn{font:600 16px Archivo,system-ui,sans-serif;min-height:46px;padding:10px 18px;border:2px solid var(--act);border-radius:6px;background:var(--act);color:var(--actink);cursor:pointer;display:inline-flex;align-items:center}
+button.alt{background:transparent;color:var(--act)}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{font:16px Archivo,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--cell);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}a{color:var(--act)}
+.seg{position:relative}.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.seg span{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:2px solid var(--act);border-radius:6px;font-weight:600;color:var(--act);cursor:pointer}.seg input:checked+span{background:var(--act);color:var(--actink)}.seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+</head><body>
+<header class="band"><div class="in">
+<h1>Quadro RW da <span id="exn">Binance</span></h1>
+<p>Cripto-attività, anno d'imposta 2025 (Redditi PF 2026). Il CSV resta in questo browser: non viene inviato a nessuno. Per i prezzi l'app richiede solo le date.</p>
+<div class="row" style="margin-bottom:12px" role="radiogroup" aria-label="Exchange"><span class="m">CSV di:</span><label class="seg"><input type="radio" name="ex" id="ex-binance" value="binance" checked><span>Binance</span></label><label class="seg"><input type="radio" name="ex" id="ex-coinbase" value="coinbase"><span>Coinbase</span></label></div>
+<div class="row"><label class="btn" for="file">Carica CSV o ZIP</label><input id="file" type="file" multiple accept=".csv,.zip,text/csv,application/zip" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0"><button class="alt" id="clear" hidden>Azzera tutto</button></div>
+<p id="status" role="status" style="margin:12px 0 0"></p>
+</div></header>
+
+<style>
+.form{background:var(--form)}.cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.c{background:var(--cell);border:1px solid var(--line);padding:8px 10px;border-radius:3px}.c span{display:block;font-size:13px;line-height:1.25;color:var(--mute);min-height:2.5em}.c b{font-size:20px;font-variant-numeric:tabular-nums}
+.c.big{grid-column:span 3}.c.big b{font-size:clamp(28px,5vw,44px);line-height:1.1}.c.big span{min-height:0}
+.c select,.c input{border:0;padding:0;min-height:44px;font-weight:800;font-size:18px;background:transparent}
+@media(max-width:600px){.cells{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#both{margin-top:18px;background:var(--cell);border:1px solid var(--line);border-radius:4px;padding:14px 16px}#both h3{font-size:19px;margin:0 0 8px}#both table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#both th,#both td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}#both th:first-child,#both td:first-child{text-align:left;white-space:normal}#both th{font-size:13px;color:var(--mute);font-weight:600}#both tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
+.warn{border:1px solid var(--red);border-radius:5px;padding:10px 14px;margin:0 0 10px;max-width:none}.warn b{color:var(--red)}
+</style>
+<section class="band form"><div class="in"><h2 id="rwt">Rigo RW1</h2>
+<div class="cells">
+<div class="c big"><span>7 · Valore iniziale €</span><b id="v7">–</b></div><div class="c big"><span>8 · Valore finale €</span><b id="v8">–</b></div>
+<div class="c"><span>1 · Titolo</span><b>1</b></div><div class="c"><span>3 · Codice bene</span><b>21</b></div><div class="c"><span>4 · Stato estero</span><b>vuoto</b></div>
+<div class="c"><label for="quota"><span>5 · Quota %</span></label><input id="quota" inputmode="decimal" value="100"></div><div class="c"><span>6 · Criterio</span><b>1</b></div><div class="c"><span>10 · Giorni</span><b id="v10">–</b></div>
+<div class="c"><label for="c14"><span>14 · Quadro redditi</span></label><select id="c14"><option value="">auto</option><option value="3">3 (RT)</option><option value="5">5 (nessuno)</option></select></div><div class="c"><span>16 · Solo monit.</span><b>vuoto</b></div><div class="c"><span>33 · IC €</span><b id="v33">–</b></div>
+<div class="c"><span>34 · IC dovuta €</span><b id="v34">–</b></div><div class="c"><span>RW8 col. 1 e 5</span><b id="vrw8">–</b></div><div class="c"><span>Codice F24</span><b>1727</b></div>
+</div><p id="rwn" style="margin:14px 0 0"></p>
+<div id="both" hidden></div>
+<div class="row" style="margin-top:14px"><button id="copy">Copia riepilogo</button><button class="alt" id="pdf">Crea PDF per il commercialista</button><button class="alt" id="save" hidden>Scarica prospetto CSV</button><span class="m" id="msg" role="status"></span></div>
+</div></section>
+
+<section class="band"><div class="in"><p id="auto" role="status" style="font-weight:600;max-width:none"></p><div class="row" style="margin-bottom:14px"><button id="ask" hidden>Copia richiesta prezzi</button><button class="alt" id="retry" hidden>Riprova recupero</button></div><div id="warns"></div></div></section>
+
+<style>
+.coin{border-top:2px solid var(--line);padding:12px 0}.coin>.top{display:grid;grid-template-columns:5.5em repeat(4,minmax(0,1fr)) 7em;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}
+.top b{font-size:19px}.top i{font-style:normal;display:block;font-size:13px;color:var(--mute)}.miss{color:var(--red);font-weight:600}
+.coin summary{cursor:pointer;color:var(--act);min-height:44px;display:flex;align-items:center;font-weight:600}
+.ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;padding:6px 0 10px}.ed label{display:block;font-size:14px;margin-bottom:4px}.px{display:grid;grid-template-columns:minmax(0,1fr) 5.4em;gap:6px}
+@media(max-width:700px){.coin>.top{grid-template-columns:repeat(3,minmax(0,1fr))}.ed{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="in"><h2>Prospetto per moneta</h2><p class="m">Da conservare: giustifica il rigo unico. Apri una moneta per correggere quantità e prezzi.</p><div id="coins"></div></div></section>
+
+<section class="band form"><div class="in"><h2>Come scaricare il file giusto</h2>
+<p data-ex="binance">Su Binance, dal sito: Cronologia transazioni, Esporta (Generate all statements), tutti i conti e tutte le monete, dalla prima operazione fino ad almeno il 31/12/2025. Se sono più file, caricali tutti: le righe doppie tra file si contano una volta.</p>
+<p data-ex="coinbase" hidden>Su Coinbase, dal computer: clic sul tuo nome in alto a destra, Report (o Estratti conto), Genera report accanto a Cronologia transazioni, formato CSV, tutte le cripto e tutto il periodo fino ad almeno il 31/12/2025. Le conversioni vengono lette dalla colonna Note; i trasferimenti verso lo staking non contano come uscite.</p>
+<h2>Come calcola</h2>
+<p>Valore iniziale: quantità al 1° gennaio per il prezzo, o valore del primo acquisto se la moneta è entrata nel 2025. Valore finale: quantità al 31 dicembre per il prezzo, o valore dell'ultima uscita se azzerata prima. I giorni sono la media pesata sul valore finale; l'imposta è il 2 per mille rapportato ai giorni. Chi tiene una moneta tutto l'anno paga su 365 giorni anche per gli acquisti successivi: un criterio prudente.</p>
+<p>I prezzi già inseriti vengono da Binance (BTC) e da CoinMarketCap convertito col cambio BCE; quelli «dal CSV» sono ricavati dai tuoi scambi, con cambio del dollaro approssimato. I listini CoinMarketCap sono quelli di fine giornata del 31/12/2024 (cioè l'inizio del 1° gennaio) e del 31/12/2025, circa 300 monete: controlla che il simbolo sia davvero la tua moneta. Le monete entrate o azzerate in corso d'anno usano il prezzo del giorno di entrata o di uscita: prima quello dei tuoi scambi, poi quello scaricato in automatico dall'archivio pubblico currency-api (circa 130 cripto, in euro, non CoinMarketCap). Se puoi, usa i prezzi di Binance. Gli euro fermi sul conto non sono cripto e sono esclusi. Plusvalenze (quadro RT) non calcolate. Fai verificare il risultato a un CAF o commercialista.</p>
+</div></section>
+
+<script id="engine">
+const D0=Date.UTC(2025,0,1),DAY=864e5,EPS=1e-8;
+const FX=[1.0389,1.0341,1.0375,1.0823,1.1323,1.1325,1.1784,1.1418,1.1687,1.1734,1.1552,1.1595,1.1750],ML=[31,28,31,30,31,30,31,31,30,31,30,31];
+const FIAT=new Set('EUR USD GBP TRY BRL AUD UAH PLN RON ARS CZK ZAR JPY NGN RUB CHF'.split(' ')),USDS=new Set('USDT USDC BUSD FDUSD TUSD DAI USDP USDE'.split(' ')),EURS=new Set(['EURI','AEUR']);
+const P24={BTC:'e90206',ETH:3332.53,USDT:.9981,XRP:2.0801,BNB:700.99,SOL:189.26,DOGE:.3157,USDC:.9999,ADA:.8438,TRX:.2542,AVAX:35.69,TON:5.49,LINK:20,SHIB:.00002115,SUI:4.1169,XLM:.3317,HBAR:.2685,DOT:6.6349,BCH:433.82};
+const P25={BTC:'e74354.81',ETH:2967.04,USDT:.9984,BNB:863.26,XRP:1.84,USDC:.9996,SOL:124.48,TRX:.2843,DOGE:.1173,BCH:598.96,ADA:.3328,LINK:12.19,ZEC:512.56,XMR:433.27,XLM:.2007,USDE:.9982,LTC:76.78};
+const load=(P,s)=>s.split(',').forEach(x=>{const[k,v]=x.split('=');if(!(k in P))P[k]=+v});
+load(P24,'PEPE=0.00001994,LEO=9.05139262,HYPE=23.89495348,BGB=5.96304499,UNI=13.21488248,LTC=103.06851046,USDE=0.99772354,NEAR=4.90272387,DAI=0.99968585,APT=8.70328954,ICP=9.86492083,AAVE=308.64139954,MNT=1.24839379,VIRTUAL=3.92666930,POL=0.45119388,ETC=25.01428151,CRO=0.14095883,OM=3.82327478,XMR=193.39929185,RENDER=6.78258029,VET=0.04306760,TAO=440.71047468,FET=1.26926114,FIL=4.94264784,ARB=0.72126312,OKB=49.07309477,KAS=0.11461329,ALGO=0.33370052,ENA=0.90773570,ATOM=6.18503818,OP=1.75174552,BONK=0.00003056,STX=1.53303229,IMX=1.32486078,THETA=2.21453227,TIA=4.61067564,FDUSD=0.99717456,PENGU=0.03333746,MOVE=0.85800063,INJ=19.58769219,GRT=0.19935015,FTM=0.67888723,ONDO=1.34484584,WIF=1.85801590,WLD=2.08734936,FLOKI=0.00017679,SEI=0.39617852,JASMY=0.03169134,LDO=1.74652955,RUNE=4.47808155,GT=16.69120380,FLR=0.02595217,RAY=4.88716850,MKR=1490.33212239,SAND=0.54510928,XTZ=1.28429266,QNT=106.22024513,PYTH=0.35227716,GALA=0.03431234,KCS=10.52844601,BEAM=0.02509596,FTT=3.66067735,EOS=0.77343366,KAIA=0.20082248,ENS=32.96248912,BRETT=0.11711430,CRV=0.89355720,STRK=0.46795618,JUP=0.81638054,FLOW=0.69508455,BTT=0.00000106,AR=16.00143632,XDC=0.07032852,HNT=5.87929589,DYDX=1.43086554,IOTA=0.28043051,BSV=50.32261937,CORE=1.05204595,AXS=6.20567524,AERO=1.31630015,NEO=13.53109203,FARTCOIN=0.93608408,JTO=3.32359473,EGLD=33.37602857,ZEC=56.12566924,MANA=0.46596075,APE=1.20279465,AIOZ=0.78679019,MATIC=0.45054631,DEXE=14.87719815,NEXO=1.29667014,SPX=0.86978842,W=0.28534642,MOG=0.00000202,PENDLE=4.85691078,CHZ=0.08177888,USDD=0.99673071,EIGEN=3.50295387,CFX=0.15613602,CAKE=2.50567131,RON=1.93601571,POPCAT=0.73585898,RSR=0.01319001,AKT=2.79194273,MINA=0.57329587,PNUT=0.67106121,GNO=265.48324038,ZK=0.18390053,XEC=0.00003322,SUPER=1.34017937,GIGA=0.06981051,SNX=1.91465239,COMP=73.23241871,NOT=0.00629042,XAUT=2622.17584136,GRASS=2.46797150,TURBO=0.00908530,LUNC=0.00010789,AMP=0.00743322,ZEREBRO=0.60031877,AXL=0.64686177,ORDI=26.96007679,ROSE=0.08017475,MEW=0.00641234,MORPHO=3.47305556,LPT=14.99136255,ZRO=4.99283832,1INCH=0.38247101,KSM=32.94820772,PAXG=2627.80297748,CKB=0.01137243,NFT=0.00000052,GOAT=0.50145676,TWT=1.21631628,BLUR=0.24006421,PYUSD=0.99913680,TUSD=0.99840640,KAVA=0.44531419,VANA=15.85450736,ETHFI=2.17276737,CTC=1.06039513,DASH=37.85814020,ZEN=28.95261169,SAFE=0.98880896,PRIME=12.56881404,MOCA=0.28203299,USUAL=0.89958477,BOME=0.00639777,ASTR=0.05912799,CVX=4.50312978,TFUEL=0.06261335,TRAC=0.83098700,NEIRO=0.00096429,HOT=0.00231518,ME=3.10079601,GMT=0.15207127,GLM=0.36560875,ZIL=0.02009479,ZRX=0.45617228,WOO=0.20753359,JST=0.03934128,MEME=0.01065384,DRIFT=1.35850366,ONE=0.02629398,SATS=0.00000018,ID=0.43532187,ENJ=0.20877677,IO=2.91562006,IOTX=0.03828957,CELO=0.64228319,ETHW=3.28638425,SUSHI=1.35600201,SFP=0.72535347,ATH=0.06134440,BAT=0.23236916,ZETA=0.54480917,MX=3.49904711,ANKR=0.03358004,ELF=0.44032818,AEVO=0.36076356,AI16Z=1.59513745,FRAX=0.99492919,DOG=0.00587497,AIXBT=0.60742582,TEL=0.00498746,ARC=0.37388856,GRIFFAIN=0.36856444,TRIBE=0.62657818,QUBIC=0.00000292,WEMIX=0.77030296,QTUM=3.00592543,PHA=0.39271470,ARKM=1.38625462,MANTA=0.80159860,SC=0.00529716,OSMO=0.43270442,FXS=3.50365569,MASK=3.01279562,RVN=0.02010611,SSV=25.44661794,LUNA=0.41367218,DYM=1.31969579,GAS=4.44283297,KDA=0.92731320,BICO=0.29963839,DOGS=0.00052316,YFI=7997.17718465,T=0.02682191,GMX=27.10681748,MOODENG=0.26681548,DEEP=0.09930305,ACT=0.28064993,LRC=0.19402532,SKL=0.04744941,METIS=42.24877567,COW=0.89249779,ALT=0.11025736,UXLINK=1.48770003,DCR=15.21206168,ALEO=0.83945445,G=0.02995965,POLYX=0.26438446,FIDA=0.24300327,RPL=11.34333518,SUN=0.02422362,PEOPLE=0.04600237,GLMR=0.24694183,FLUX=0.61024081,CAT=0.00003413,ZKJ=2.02185507,XAI=0.22454611,UMA=2.64839500,BAND=1.40773324,XVG=0.01314623,ACH=0.02542712,VTHO=0.00253768,EDU=0.52495287,XEM=0.02379544,COTI=0.11801211,CVC=0.21253275,ONT=0.22934605,ORCA=3.91430286,BLAST=0.00870742,SXP=0.33237655,YGG=0.48898895,BB=0.41774074,ILV=37.69636488,AUDIO=0.15332765,CHEEMS=0.00000102,BIGTIME=0.13642196,VANRY=0.10693126,HMSTR=0.00297007,STORJ=0.47538909,PIXEL=0.15423356,ICX=0.18063587,ACX=0.56434480,AGLD=2.43744161,HIVE=0.38695767,DGB=0.01043471,CETUS=0.28799038,CHR=0.23210557,SCR=0.94500138,CGPT=0.23066664,WAVES=1.51539740,LQTY=1.80719063,XNO=1.25744806,TRB=63.38864514,RLC=2.18161696,SNT=0.04015694,SLP=0.00380049,SCRT=0.50639523,SAGA=1.42503949,BAL=2.49743860,XVS=9.16076329,LSK=0.91108197,C98=0.16758964,STRAX=0.07458876,CELR=0.01942985,BNX=0.40047954,WAXP=0.04060819,POWR=0.27344110,IQ=0.00703401,TAIKO=1.60517488,THE=1.68515665,AI=0.56291013,API3=1.58696204,JOE=0.36501248,IOST=0.00636296,DENT=0.00132961,BANANA=37.51678497,CTSI=0.15288588,STEEM=0.28079506,MAGIC=0.42316226,PORTAL=0.30383318,SYN=0.63152222,ONG=0.31519235');
+load(P25,'LEO=9.60817564,HYPE=25.43383378,CC=0.15200058,DAI=0.99916025,AVAX=12.30488530,SUI=1.40260079,HBAR=0.10621118,SHIB=0.00000690,TON=1.65803926,WLFI=0.14329671,PYUSD=0.99968499,UNI=5.62420504,CRO=0.09061242,USD1=0.99908265,MNT=0.96190428,DOT=1.78919884,BGB=3.48076693,TAO=218.79581775,OKB=109.54296176,AAVE=146.15784575,M=1.57619654,NEAR=1.51209501,ETC=11.46059740,XAUT=4323.82273630,ASTER=0.69134689,PI=0.20346473,PEPE=0.00000403,PAXG=4330.37788364,ICP=2.83800536,ENA=0.19963200,NIGHT=0.08949164,KCS=10.71328929,RLUSD=0.99963522,SKY=0.05760684,WLD=0.48074313,APT=1.66151133,KAS=0.04291117,ONDO=0.35860259,ARB=0.18660280,POL=0.10045287,ALGO=0.11027177,MYX=3.82136182,TRUMP=4.80172462,FIL=1.29549945,XDC=0.05100910,ATOM=1.92689521,VET=0.01041144,USDD=0.99785832,QNT=69.37253086,GT=10.32890289,FLR=0.01018138,SEI=0.11086554,PUMP=0.00191312,RENDER=1.28420946,BONK=0.00000747,CAKE=1.88364099,LIT=2.47995318,JUP=0.18819821,IP=1.72963715,NEXO=0.88288377,PENGU=0.00866485,XTZ=0.49434871,DASH=41.60004455,OP=0.26770842,CRV=0.35878314,FDUSD=0.99774169,TUSD=0.99648020,LDO=0.57619246,FET=0.19859967,ETHFI=0.68703798,STX=0.24492981,SPX=0.47591504,IMX=0.21804124,CHZ=0.04225606,VIRTUAL=0.64512844,2Z=0.12097552,INJ=4.18684161,MORPHO=1.09117180,STRK=0.07911044,TIA=0.45528996,PIPPIN=0.39174359,JST=0.04175956,H=0.16595433,BTT=3.9E-7,FLOKI=0.00003940,TEL=0.00391495,TWT=0.86673219,SYRUP=0.32137163,AERO=0.40209021,EURC=1.17588029,CFX=0.07016385,SUN=0.01879619,ENS=9.43872694,GRT=0.03321871,NFT=3.5E-7,BSV=17.30804153,KAIA=0.05526813,IOTA=0.08073797,GNO=127.81090353,MERL=0.29547134,PYTH=0.05578569,PENDLE=1.88194642,BAT=0.20642147,ZK=0.02893478,ZRO=1.22509811,XPL=0.16144752,SAND=0.10864529,DCR=16.70457093,JASMY=0.00561986,GALA=0.00583599,DEXE=3.24275546,WIF=0.26968211,FARTCOIN=0.26815359,THETA=0.26371332,A=0.15834292,HNT=1.36740030,NEO=3.50465816,COMP=24.78296585,MON=0.02275615,STABLE=0.01398984,MANA=0.12133277,BEAT=1.48647741,RAY=0.88489104,LUNC=0.00004206,AR=3.42860488,GLM=0.21742439,S=0.07384093,XEC=0.00001050,TRAC=0.41926562,0G=0.98002010,KMNO=0.05645350,FLUID=2.61617527,FF=0.08624733,1INCH=0.14128161,RUNE=0.55756562,MX=2.03423311,EIGEN=0.34752962,WAL=0.11893303,BARD=0.79056234,CHEEMS=9.3E-7,W=0.03284699,WEMIX=0.36234209,JTO=0.39082558,ZEN=9.15766635,KITE=0.08958460,EGLD=5.53872091,SFP=0.32129475,ZORA=0.03582046,PROM=8.75451144,CVX=1.60639155,AMP=0.00187356,DEEP=0.03448424,FTT=0.46372518,RSR=0.00241503,APE=0.19627270,FLOW=0.08790894,QTUM=1.34572632,SNX=0.41002107,LPT=2.90284404,DYDX=0.16770185,FORM=0.35532783,ATH=0.00861062,AXS=0.80354690,BEAM=0.00270456,B=0.13316360,BRETT=0.01341599,GAS=2.02911674,SUPER=0.20360379,TFUEL=0.01738777,MET=0.25159300,KAITO=0.50623812,CTC=0.23880268,KSM=6.81624457,ZRX=0.14085162,COW=0.21322472,TOSHI=0.00027380,YFI=3260.03634078,CKB=0.00236337,STETH=2965.77502881,WSTETH=3636.44413820,WBTC=87379.73286796,WBETH=3224.35795962,WETH=2970.69628506,USDS=0.99961367,BTCB=87573.79685658,BFUSD=0.99826946,BNSOL=135.78252888,FRAX=0.99151772,BETH=2963.68184191,AUSD=0.99942254,SOSO=0.54509374,币安人生=0.11731283,ALCH=0.13391628,TURBO=0.00161844,VELO=0.00634398,MELANIA=0.11547149,CORE=0.10796033,RVN=0.00684556,RAVE=0.46756037,AIOZ=0.08672206,AWE=0.05423227,EDU=0.16293606,DGB=0.00580010,AKT=0.35376490,BREV=0.40323381,SOON=0.33643406,LINEA=0.00633072,RON=0.13278159,SQD=0.09897518,MINA=0.07554890,T=0.00857351,XVG=0.00575737,MOVE=0.03390379,SAFE=0.13805342,ALEO=0.12202608,DOG=0.00093957,ZIL=0.00467716,XNO=0.68741709,ID=0.07046011,AVNT=0.34792603,UB=0.03525044,ORDI=4.15376871,MOG=2.2E-7,BERA=0.60700304,DRIFT=0.15150792,BIO=0.04373189,REQ=0.10346380,ME=0.19796685,ZETA=0.06752574,QUBIC=6.2E-7,WAVES=0.68526938,NXPC=0.35391689,KAVA=0.07517710,SC=0.00145278,GMX=7.79989781,HOT=0.00046090,OM=0.06904748,MOCA=0.02011967,ASTR=0.00956174,SUSHI=0.27388341,PROVE=0.39775248,ROSE=0.01015959,AXL=0.06893438,BLUR=0.02786517,NMR=9.56610205,VTHO=0.00075254,MEW=0.00082296,ACH=0.00746333,EUL=3.01255645');
+for(const P of[P24,P25]){if(P.BTT)P.BTTC=P.BTT;for(const k of['SATS','CAT','CHEEMS'])if(P[k])P['1000'+k]=P[k]*1000}
+function fx(day){if(day<0)return FX[0];let m=0,d=day+1;while(m<11&&d>ML[m]){d-=ML[m];m++}return FX[m]+(FX[m+1]-FX[m])*Math.min(1,d/ML[m])}
+function num(s){s=String(s??'').trim().replace(/[\s€$']/g,'');if(!s)return NaN;if(s.includes(',')){if(s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else s=s.replace(',','.')}return Number(s)}
+function parseDate(s){s=s.trim();let m;if(m=s.match(/^(\d{4}|\d{2})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/))return Date.UTC(m[1].length==2?2000+ +m[1]:+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+if(m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?/))return Date.UTC(+m[3],m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));return NaN}
+function parseCSV(t){t=t.replace(/^﻿/,'');const h=t.split(/\r?\n/)[0],sep=[',',';','\t'].sort((a,b)=>h.split(b).length-h.split(a).length)[0],out=[];let r=[],f='',q=false;
+for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==sep){r.push(f);f=''}else if(c=='\n'){r.push(f);out.push(r);r=[];f=''}else if(c!='\r')f+=c}
+if(f||r.length){r.push(f);out.push(r)}return out}
+function readBinance(text){const g=parseCSV(text),find=(h,res)=>h.findIndex(x=>res.test(x.trim()));
+for(let i=0;i<Math.min(g.length,15);i++){const h=g[i],ix={t:find(h,/^(utc[_ ]?time|time|date|ora|data|tempo).*$/i),a:find(h,/^(account|conto)$/i),o:find(h,/^(operation|operazione)$/i),c:find(h,/^(coin|moneta|valuta|cripto)$/i),q:find(h,/^(change|variazione|modifica)$/i),r:find(h,/^(remark|note?|osservazion.)$/i)};
+if([ix.t,ix.o,ix.c,ix.q].every(x=>x>=0)){const rows=[];let bad=0;for(const r of g.slice(i+1)){if(r.length<4)continue;const t=parseDate(r[ix.t]||''),q=num(r[ix.q]);if(isNaN(t)||isNaN(q)){bad++;continue}
+rows.push({t,a:r[ix.a]||'',o:(r[ix.o]||'').trim(),c:(r[ix.c]||'').trim().toUpperCase(),q,r:r[ix.r]||'',day:Math.floor((t+36e5-D0)/DAY)})}return{rows,bad}}}
+throw Error('non è la Cronologia transazioni di Binance (servono le colonne Time, Operation, Coin, Change)')}
+function merge(files){const m=new Map();for(const rows of files){const n=new Map();for(const r of rows){const k=[r.t,r.a,r.o,r.c,r.q,r.r].join('|');const e=n.get(k);e?e.n++:n.set(k,{r,n:1})}for(const[k,e]of n){const x=m.get(k);if(!x||x.n<e.n)m.set(k,e)}}
+const out=[];for(const e of m.values())for(let i=0;i<e.n;i++)out.push(e.r);return out.sort((a,b)=>a.t-b.t)}
+const PX={};for(const[src,t]of[['Binance','QKC -1 .009795,FARM -1 46.41,LEVER -1 .001739,FARM 12-31 18.77,HIVE 06-22 .1862,DATA 06-22 .01625,DATA 12-31 .00585,WCT 04-15 .2851,SXT 05-08 .1454,HUMA 05-26 .06693,SOPH 05-28 .06651,RESOLV 06-11 .3431,HOME 06-12 .02923,LAYER 06-16 .673,NXPC 05-15 2.625,HYPER 04-22 .2712,SIGN 04-28 .08083,INIT 04-24 .7548,INIT 12-31 .088,STO 05-02 .196,STO 12-31 .0758,HAEDAL 05-21 .1777,HAEDAL 12-31 .0399,NEWT 06-24 .5351,NEWT 12-31 .0955,1000CAT 12-31 .00273'],['Binance (*)','SPK 06-16 .057645,SAHARA 06-25 .09501'],['CoinMarketCap','LEVER 12-26 .00001809197429,QKC 12-31 .00399757,STEEM 12-31 .06523368,AEVO 12-31 .0385948,USUAL 12-31 .0244883,SXT 12-31 .02281363,BANANAS31 12-31 .00385001,PHA 12-31 .03553911,WCT 12-31 .08083526,HYPER 12-31 .11840635,PIXEL 12-31 .00825914,SOPH 12-31 .01206133,RESOLV 12-31 .06912789,SIGN 12-31 .03719027,HUMA 12-31 .02467281,HOME 12-31 .01965974,LAYER 12-31 .16831409,SPK 12-31 .02098466,SAHARA 12-31 .02500553,BONK 06-22 .0000122,ETHFI 06-22 .8376018,SUSHI 06-22 .53638905']])for(const x of t.split(',')){const[c,d,v]=x.split(' ');PX[c+'|'+(d=='-1'?-1:(Date.UTC(2025,...d.split('-').map((n,i)=>i?+n:n-1))-D0)/DAY)]={v:+v,src}}
+const AUTO={},ISO=new Set('AED AFN ALL AMD ANG AOA AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BSD BTN BWP BYN BZD CAD CDF CLP CNY COP CRC CUP CVE DJF DKK DOP DZD EGP ERN ETB FJD FKP GEL GGP GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS IMP INR IQD IRR ISK JEP JMD JOD KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RSD RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD STN SVC SYP SZL THB TJS TMT TND TOP TTD TWD TZS UGX UYU UZS VES VND VUV WST XAF XAG XAU XCD XDR XOF XPF YER ZMW ZWL'.split(' '));
+const apiDate=(d,k=0)=>new Date(D0+((d==-1?0:d==364?365:d)+k)*DAY).toISOString().slice(0,10);
+function autoPrice(c,rate){if(FIAT.has(c)||ISO.has(c)||!(rate>0)||!isFinite(rate))return null;const p=1/rate,ref=[P24[c],P25[c]].filter(x=>x).map(x=>typeof x=='string'?+x.slice(1):x);
+if(ref.length&&(p>Math.max(...ref)*25||p<Math.min(...ref)/25))return null;return p}
+function cbNum(s){s=String(s??'').replace(/[^\d.,eE+-]/g,'');if(!s)return NaN;if(s.includes(','))s=s.includes('.')||/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,''):s.replace(',','.');return Number(s)}
+function readCoinbase(text){const g=parseCSV(text),find=(h,res)=>h.findIndex(x=>res.test(x.trim()));
+for(let i=0;i<Math.min(g.length,25);i++){const h=g[i],ix={id:find(h,/^id$/i),t:find(h,/^timestamp$/i),y:find(h,/^transaction type$/i),c:find(h,/^asset$/i),q:find(h,/^quantity transacted$/i),pc:find(h,/price currency$/i),pp:find(h,/price at transaction$/i),s:find(h,/^subtotal$/i),n:find(h,/^notes$/i)};
+if([ix.t,ix.y,ix.c,ix.q].some(x=>x<0))continue;const rows=[];let bad=0;
+for(const r of g.slice(i+1)){if(r.length<4)continue;const t=parseDate(r[ix.t]||''),q=Math.abs(cbNum(r[ix.q])),c=(r[ix.c]||'').trim().toUpperCase(),ty=(r[ix.y]||'').trim(),y=ty.toLowerCase(),id=r[ix.id]||'',note=r[ix.n]||'';
+if(isNaN(t)||isNaN(q)||!c){bad++;continue}const day=Math.floor((t+36e5-D0)/DAY),pe=cur=>cur=='EUR'?1:cur=='USD'?1/fx(day):NaN,add=(c,q,o,px)=>rows.push({t,a:'Coinbase',o,c,q,r:id+'|'+o,day,px});
+if(/staking transfer|unstaking|pro (deposit|withdrawal)|exchange (deposit|withdrawal)/.test(y)||FIAT.has(c)||ISO.has(c))continue;
+const cur=(r[ix.pc]||'').trim().toUpperCase(),pr=cbNum(r[ix.pp]),sub=Math.abs(cbNum(r[ix.s]))||q*pr,eur=sub*pe(cur),unit=pr*pe(cur);
+if(/convert/.test(y)){const m=note.match(/([\d.,]+)\s+(\S+)\s+to\s+([\d.,]+)\s+(\S+)/i);const q2=m?Math.abs(cbNum(m[3])):0;add(c,-q,'Convert',eur>0?eur/q:0);if(m&&m[2].toUpperCase()==c)add(m[4].toUpperCase(),q2,'Convert',eur>0&&q2>0?eur/q2:0);else bad++}
+else if(/sell/.test(y)){add(c,-q,'Sell',eur/q);if(eur>0)add('EUR',eur,'Sell')}
+else if(/buy/.test(y)){add(c,q,'Buy',eur/q);if(eur>0)add('EUR',-eur,'Buy')}
+else if(/send|withdraw/.test(y))add(c,-q,'Withdraw',unit);
+else if(/reward|income|earn|inflation|interest|airdrop|learning|staking/.test(y))add(c,q,'Reward',unit);
+else if(/receive|deposit/.test(y))add(c,q,'Deposit',unit);
+else add(c,cbNum(r[ix.q]),ty)}
+return{rows,bad}}
+throw Error('non è la Cronologia transazioni di Coinbase (servono le colonne Timestamp, Transaction Type, Asset, Quantity Transacted)')}
+const SWAP=/eth 2\.0|eth staking|sol staking|dual|launchpad|swap/i,INT=/^transfer_(in|out)$|transfer between|transfer from .* to |main and funding|(simple earn|savings|staking|locked|flexible|launchpool|vault).*(subscription|redemption|purchase)/i;
+const internal=r=>(INT.test(r.o)&&!SWAP.test(r.o))||/^LD(?!O$)[A-Z0-9]{2,}$/.test(r.c),REW=/interest|reward|distribution|airdrop|cashback|commission rebate|referral/i;
+function analyse(all,inp){const flags={sell:false,wd:new Set,loan:false,neg:[],min:all[0]?.day,max:all.at(-1)?.day,fiat:0};
+const use=all.filter(r=>r.day<365&&!internal(r)),gr=new Map,tp=new Map,by=new Map,cbp=new Map;
+for(const r of use)if(r.px>0&&isFinite(r.px))cbp.set(r.c+'|'+r.day,r.px);
+for(const r of use){if(/^withdraw/i.test(r.o)&&!FIAT.has(r.c))flags.wd.add(r.c);if(/loan/i.test(r.o))flags.loan=true;if(r.day>=0&&REW.test(r.o))flags.sell=true;
+if(FIAT.has(r.c)){if(r.c=='EUR')flags.fiat+=r.q}else(by.get(r.c)||by.set(r.c,[]).get(r.c)).push(r);
+if(r.day>=0&&!/fee/i.test(r.o)&&!REW.test(r.o)&&!/deposit|withdraw/i.test(r.o)){const g=gr.get(r.t)||gr.set(r.t,{day:r.day,s:{}}).get(r.t);g.s[r.c]=(g.s[r.c]||0)+r.q}}
+for(const{day,s}of gr.values()){const ks=Object.keys(s),quote=ks.filter(k=>k=='EUR'||USDS.has(k)||EURS.has(k)),base=ks.filter(k=>!quote.includes(k)&&!FIAT.has(k));
+if(s.EUR>0||(base.some(k=>s[k]<0)&&quote.some(k=>s[k]>0)))flags.sell=true;
+if(base.length==1&&quote.length==1&&s[base[0]]*s[quote[0]]<0){const k=base[0]+'|'+day,e=tp.get(k)||tp.set(k,{v:0,q:0}).get(k);e.v+=Math.abs(s[quote[0]])/(USDS.has(quote[0])?fx(day):1);e.q+=Math.abs(s[base[0]])}}
+for(const c of Object.keys(inp))if(!by.has(c)&&(inp[c].open||inp[c].end))by.set(c,[]);
+const coins=[];
+for(const[c,ev]of by){const I=inp[c]||{};let o=isFinite(I.open)?I.open:ev.filter(r=>r.day<0).reduce((s,r)=>s+r.q,0);if(Math.abs(o)<EPS)o=0;
+const In=new Float64Array(365),Out=new Float64Array(365);for(const r of ev)if(r.day>=0)r.q>0?In[r.day]+=r.q:Out[r.day]-=r.q;
+let b=Math.max(0,o),raw=o,days=0,first=-1,last=-1,low=o;for(let d=0;d<365;d++){if(raw>EPS||In[d]>EPS)days++;if(first<0&&In[d]>EPS)first=d;raw+=In[d]-Out[d];if(Out[d]>EPS)last=d;if(Math.abs(raw)<EPS)raw=0;low=Math.min(low,raw)}
+let end=isFinite(I.end)?I.end:raw;if(low<-1e-6)flags.neg.push(c);if(o<=EPS&&first<0&&end<=EPS)continue;if(end>EPS&&!days)days=365;
+const A=o>EPS?{q:o,d:-1}:{q:first>=0?In[first]:0,d:Math.max(first,0)},B=end>EPS?{q:end,d:364}:{q:last>=0?Out[last]:0,d:last>=0?last:364};
+for(const[S,k]of[[A,'pA'],[B,'pB']]){let p=null,src='';const T=S===A&&S.d==-1?P24:S.d==364&&S===B&&end>EPS?P25:null,u=I[k];
+if(u&&isFinite(u.v)){p=u.u=='$'?u.v/fx(S.d):u.v;src='inserito da te'}else if(PX[c+'|'+S.d]){const x=PX[c+'|'+S.d];p=x.v/fx(S.d);src=x.src}else if(T&&T[c]!==undefined){const x=T[c];if(typeof x=='string'){p=+x.slice(1);src='Binance'}else{p=x/fx(S.d);src='CoinMarketCap / BCE'}}
+else if(EURS.has(c)){p=1;src='parità euro'}else if(USDS.has(c)){p=1/fx(S.d);src='cambio dollaro'}else{const e=tp.get(c+'|'+S.d);if(e){p=e.v/e.q;src='dal CSV'}else if(cbp.has(c+'|'+S.d)){p=cbp.get(c+'|'+S.d);src='dal CSV'}else if(AUTO[c+'|'+S.d]>0){p=AUTO[c+'|'+S.d];src='recupero automatico'}}
+S.p=p;S.src=src;S.v=S.q<=EPS?0:p===null?null:p*S.q}
+coins.push({c,open:o,end:Math.max(0,end),days,A,B,ic:B.v===null?null:B.v*.002*days/365})}
+coins.sort((x,y)=>(y.B.v??1e15)-(x.B.v??1e15));return{coins,flags}}
+function total(coins,quota){const s=k=>coins.reduce((t,x)=>t+(x[k].v||0),0),v7=s('A'),v8=s('B'),w=coins.reduce((t,x)=>t+(x.B.v||0)*x.days,0);
+const days=v8>0?Math.round(w/v8):coins.reduce((m,x)=>Math.max(m,x.days),0),r8=Math.round(v8),ic=Math.round(r8*quota/100*.002*days/365);
+return{v7:Math.round(v7),v8:r8,days,ic,missing:coins.filter(x=>x.A.v===null||x.B.v===null).length}}
+</script>
+<script id="pdfgen">
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const clean=s=>[...String(s)].map(c=>{const m={'€':'\x80','–':'\x96','—':'\x97','’':"'",'‘':"'",'“':'"','”':'"','«':'\xab','»':'\xbb',' ':' ',' ':' '}[c];if(m)return m;const k=c.charCodeAt(0);return c.length==1&&(k>=32&&k<127||k>=160&&k<256)?c:'?'}).join('');
+const tw=(s,z,b)=>[...s].reduce((t,c)=>t+(HW[c.charCodeAt(0)-32]||556),0)*z/1000*(b?1.07:1);
+function Pdf(W=842,H=595){const P=[];let o;
+const f=n=>n.toFixed(2),st=s=>clean(s).replace(/[\\()]/g,'\\$&');
+const api={W,H,page(){o=[];P.push(o)},get n(){return P.length},
+text(x,y,s,{z=9,b=0,r=0,c=0}={}){s=clean(s);const w=tw(s,z,b);if(r)x-=w;if(c)x-=w/2;o.push(`BT /F${b?2:1} ${z} Tf ${f(x)} ${f(H-y)} Td (${st(s)}) Tj ET`)},
+line(x,y,x2,y2,w=.5){o.push(`${w} w ${f(x)} ${f(H-y)} m ${f(x2)} ${f(H-y2)} l S`)},
+rect(x,y,w,h,g){o.push(g===undefined?`.6 w ${f(x)} ${f(H-y-h)} ${f(w)} ${f(h)} re S`:`${g} g ${f(x)} ${f(H-y-h)} ${f(w)} ${f(h)} re f 0 g`)},
+wrap(s,w,z,b){const L=[];let l='';for(let q of clean(s).split(' ')){const t=l?l+' '+q:q;if(tw(t,z,b)>w&&l){L.push(l);l=q}else l=t}if(l)L.push(l);return L},
+fit(s,w,z,b){s=clean(s);if(tw(s,z,b)<=w)return s;while(s.length>1&&tw(s+'...',z,b)>w)s=s.slice(0,-1);return s+'...'},
+each(fn){P.forEach((p,i)=>{o=p;fn(i+1,P.length)})},
+out(){const ob=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${P.map((_,i)=>`${5+i*2} 0 R`).join(' ')}]/Count ${P.length}>>`,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
+P.forEach((p,i)=>{const c=p.join('\n');ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`)});
+let s='%PDF-1.4\n',x=[];ob.forEach((b,i)=>{x.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});const at=s.length;
+s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+x.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`;
+return Uint8Array.from(s,c=>c.charCodeAt(0))}};return api}
+function makePdf({ex,rigo='RW1',B,X,C,T,quota,c14,warn,files,flags,now}){const exs=X?ex+' e '+X.ex:ex;
+const e0=n=>n.toLocaleString('it-IT',{maximumFractionDigits:0,useGrouping:'always'}),e2=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'}),q=n=>n.toLocaleString('it-IT',{maximumSignificantDigits:7}),
+ds=d=>d<0?'01/01/2025':new Date(D0+d*DAY).toISOString().slice(0,10).split('-').reverse().join('/');
+const dr=d=>new Date(D0+d*DAY).toISOString().slice(0,10).split('-').reverse().join('/');
+const p=Pdf(),L=36,R=p.W-36;let y;
+const need=h=>{if(y+h>p.H-44){p.page();y=46}};
+const head=s=>{need(50);y+=12;p.text(L,y+8,s,{z:13,b:1});y+=20};
+const para=(s,bul)=>{const ls=p.wrap(s,R-L-(bul?12:0),9.5);ls.forEach((l,i)=>{need(14);if(bul&&!i)p.text(L,y+9,'-',{z:9.5});p.text(L+(bul?12:0),y+9,l,{z:9.5});y+=13});y+=3};
+p.page();y=36;p.text(L,y+16,'Quadro RW - Cripto-attività su '+exs,{z:20,b:1});y+=24;
+p.text(L,y+10,'Prospetto di calcolo da verificare. Anno d\'imposta 2025, modello Redditi PF 2026. Generato il '+now+'.',{z:10});y+=26;
+p.text(L,y+8,'Contribuente: ____________________________________     Codice fiscale: ______________________________',{z:10});y+=18;
+if(T.missing){p.rect(L,y,R-L,20,.88);p.text(L+8,y+14,`TOTALI PARZIALI: mancano prezzi per ${T.missing} ${T.missing==1?'moneta':'monete'}, segnate "manca" nel dettaglio.`,{z:10,b:1});y+=26}
+head('Rigo '+rigo+' - '+ex+' (valori in euro)');
+const grid=(T,quota,c14)=>{const cols=[['1','Titolo','1'],['3','Codice bene','21'],['4','Stato estero',''],['5','Quota %',e2(quota).replace(',00','')],['6','Criterio','1'],['7','Valore iniziale',e0(T.v7)],['8','Valore finale',e0(T.v8)],['10','Giorni',String(T.days)],['14','Quadro redditi',c14],['16','Solo monit.',''],['33','IC',e0(T.ic)],['34','IC dovuta',e0(T.ic)]],cw=(R-L)/cols.length;
+cols.forEach((c,i)=>{const x=L+i*cw;p.rect(x,y,cw,50);p.text(x+cw/2,y+12,'col. '+c[0],{z:7.5,c:1});p.text(x+cw/2,y+22,c[1],{z:7.5,c:1});p.text(x+cw/2,y+41,c[2]||'-',{z:13,b:1,c:1})});y+=58};grid(T,quota,c14);
+if(B){head('Totale Binance + Coinbase');const K2=[['Rigo',200],['Col. 7 iniziale',130,1],['Col. 8 finale',130,1],['Col. 10 giorni',100,1],['Col. 14',80,1],['Col. 34 IC',130,1]];
+const r2=(v,b)=>{let x=L;v.forEach((s,i)=>{const[,w,ra]=K2[i];p.text(ra?x+w-4:x+4,y+11,s,{z:9.5,b,r:ra});x+=w});y+=17;p.line(L,y,L+770,y,.3)};
+p.rect(L,y,770,17,.9);r2(K2.map(k=>k[0]),1);B.L.forEach(x=>r2([x.rigo+' '+x.ex+(x.missing?' (parziale)':'')+(x.live?'':' - calcolo del '+(x.at||'')),e0(x.v7),e0(x.v8),String(x.days),String(x.c14),e0(x.ic)]));r2(['Totale',e0(B.v7),e0(B.v8),'','',e0(B.ic)],1);y+=6}
+const ICT=B?B.ic:T.ic;
+para(`Rigo RW8: col. 1 = ${e0(ICT)}; col. 5 = ${e0(ICT)} (codice tributo 1727)`+(B?', somma dei due righi.':'.')+(ICT<=12?' Importo non superiore a 12 euro: imposta non da versare, quadro comunque da compilare.':'')+(B&&!X?' Il dettaglio per moneta che segue riguarda solo '+ex+': per avere anche l\'altro exchange, carica nella stessa sessione il suo CSV e genera di nuovo il PDF.':''));
+head('Dati di partenza');
+for(const f of files)para(`${f.name}: ${e0(f.n)} movimenti, dal ${dr(f.min)} al ${dr(f.max)}.`,1);
+para(`Monete rilevate: ${C.length}. Somma dei singoli valori finali: ${e2(C.reduce((s,x)=>s+(x.B.v||0),0))} euro. Somma delle singole imposte, senza arrotondamenti: ${e2(C.reduce((s,x)=>s+(x.ic||0),0)*quota/100)} euro.`,1);
+head('Criteri di calcolo usati');
+for(const s of['Valore iniziale: quantità al 1° gennaio 2025 per il prezzo di inizio anno; se la moneta è entrata nel 2025, quantità entrata il primo giorno per il prezzo di quel giorno.','Valore finale: quantità al 31 dicembre 2025 per il prezzo di fine anno; se azzerata prima, quantità uscita l\'ultimo giorno per il prezzo di quel giorno.','Rigo unico: giorni = media dei giorni di possesso pesata sul valore finale. IC = valore finale x quota x 0,2% x giorni / 365. Le monete possedute tutto l\'anno contano 365 giorni anche per gli acquisti successivi.','Conversione in euro: cambio BCE a inizio e fine anno; nelle altre date cambio EUR/USDT interpolato tra le chiusure mensili di Binance. Trasferimenti interni ed Earn non contano come entrate o uscite. Saldi in valuta tradizionale esclusi.'])para(s,1);
+head('Punti da verificare');
+const pts=[...warn,'Scadenza: modello Redditi PF 2026 oltre il 2 novembre 2026. Valutare dichiarazione tardiva (entro il 1° febbraio 2027) o integrativa, sanzioni e ravvedimento.','Rigo unico: valutare se gli apporti e gli acquisti in corso d\'anno richiedono più righi.','Quadro RT: plusvalenze e proventi (ricompense, airdrop) non sono calcolati qui.'+(flags.sell?' Nel CSV risultano vendite o ricompense nel 2025.':''),'Colonne e istruzioni ricavate da guide di settore: confrontare con le istruzioni ufficiali.'];
+const man=C.filter(x=>[x.A.src,x.B.src].includes('inserito da te')).map(x=>x.c);if(man.length)pts.push('Prezzi inseriti a mano: '+man.join(', ')+'.');
+if(C.some(x=>x.c=='LEVER'&&x.B.d>185&&x.B.d<364))pts.push('LEVER: quotazioni Binance terminate a luglio 2025, uscita successiva nel CSV.');
+pts.forEach(s=>para(s,1));
+const K=[['Moneta',62],['Q.tà iniz.',72,1],['Data iniz.',54,1],['Prezzo iniz.',72,1],['Fonte',62],['Valore iniz.',56,1],['Q.tà fin.',72,1],['Data fin.',54,1],['Prezzo fin.',72,1],['Fonte',62],['Valore fin.',56,1],['Giorni',36,1],['IC',40,1]],Z=7.5;
+const row=(v,b)=>{let x=L;v.forEach((s,i)=>{const[,w,r]=K[i],t=p.fit(s,w-6,Z,b);p.text(r?x+w-3:x+3,y+9,t,{z:Z,b,r});x+=w});y+=14;p.line(L,y,R,y,.25)};
+const th=()=>{p.rect(L,y,R-L,14,.9);row(K.map(k=>k[0]),1)};
+const detail=(C,ex)=>{p.page();y=36;head('Dettaglio per moneta - '+ex+' (euro)');th();
+const so=s=>({'CoinMarketCap / BCE':'CMC / BCE','recupero automatico':'currency-api','inserito da te':'manuale','cambio dollaro':'cambio USD'}[s]||s);
+for(const x of C){if(y+14>p.H-44){p.page();y=46;th()}const[A,B]=[x.A,x.B];row([x.c,q(A.q),ds(A.d),A.p===null?'manca':q(A.p),so(A.src),A.v===null?'manca':e2(A.v),q(B.q),ds(B.d),B.p===null?'manca':q(B.p),so(B.src),B.v===null?'manca':e2(B.v),String(x.days),x.ic===null?'-':e2(x.ic)])}
+need(30);row(['Totale','','','','',e2(C.reduce((s,x)=>s+(x.A.v||0),0)),'','','','',e2(C.reduce((s,x)=>s+(x.B.v||0),0)),'',e2(C.reduce((s,x)=>s+(x.ic||0),0))],1)};
+detail(C,ex);
+if(X){p.page();y=36;head('Rigo '+X.rigo+' - '+X.ex+' (valori in euro)');grid(X.T,X.quota,X.c14);head('Dati di partenza - '+X.ex);for(const f of X.files)para(`${f.name}: ${e0(f.n)} movimenti, dal ${dr(f.min)} al ${dr(f.max)}.`,1);if(X.T.missing)para(`TOTALI PARZIALI: mancano prezzi per ${X.T.missing} monete.`,1);if(X.warn.length){head('Punti da verificare - '+X.ex);X.warn.forEach(s=>para(s,1))}detail(X.C,X.ex)}
+y+=6;para('Quantità e date si riferiscono al momento in cui la moneta è valorizzata. IC per moneta riferita al 100% della quota. CMC = CoinMarketCap; CSV = prezzo ricavato dagli scambi del file. (*) = moneta non ancora quotata alla data di entrata: prezzo del primo giorno di quotazione su Binance.');
+need(70);y+=14;p.text(L,y+10,'Esito della verifica: ________________________________________________________',{z:10});y+=30;p.text(L,y+10,'Data: ____________________     Firma: ______________________________________',{z:10});
+p.each((i,n)=>{p.line(L,p.H-32,R,p.H-32,.4);p.text(L,p.H-20,'Prospetto non ufficiale, elaborato dai CSV '+exs+'. Da verificare prima dell\'invio.',{z:8});p.text(R,p.H-20,`Pagina ${i} di ${n}`,{z:8,r:1})});
+return p.out()}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),e0=n=>n.toLocaleString('it-IT',{maximumFractionDigits:0,useGrouping:'always'}),e2=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}),qf=n=>n.toLocaleString('it-IT',{maximumSignificantDigits:8});
+const dstr=d=>new Date(D0+d*DAY).toISOString().slice(0,10).split('-').reverse().join('/');
+const SAMPLE=`User_ID,UTC_Time,Account,Operation,Coin,Change,Remark
+1,2024-03-04 10:00:00,Spot,Deposit,EUR,6000,
+1,2024-03-04 10:05:00,Spot,Buy,BTC,0.05,
+1,2024-03-04 10:05:00,Spot,Buy,EUR,-2900,
+1,2024-05-10 09:00:00,Spot,Buy,ETH,0.6,
+1,2024-05-10 09:00:00,Spot,Buy,EUR,-1650,
+1,2025-02-11 12:00:00,Spot,Buy,SOL,5,
+1,2025-02-11 12:00:00,Spot,Buy,EUR,-960,
+1,2025-09-15 08:00:00,Spot,Sell,ETH,-0.6,
+1,2025-09-15 08:00:00,Spot,Sell,EUR,2290,`;
+let WARN=[],files=[],real=false,inp={},C=[],T=null,flags=null,dl=null;const open=new Set;
+let EX='binance',ALL={},MEM={};const EXN=()=>EX=='coinbase'?'Coinbase':'Binance',PARSE={binance:readBinance,coinbase:readCoinbase};
+try{ALL=JSON.parse(localStorage.getItem('rw25')||'{}');if(ALL.inp)ALL={binance:{inp:ALL.inp,quota:ALL.quota,c14:ALL.c14}};if(ALL.ex=='coinbase')EX='coinbase'}catch{}
+const loadEx=()=>{const s=ALL[EX]||{};inp=s.inp||{};$('quota').value=s.quota||'100';$('c14').value=s.c14||'';$('exn').textContent=EXN();$('ex-'+EX).checked=true;document.querySelectorAll('[data-ex]').forEach(p=>p.hidden=p.dataset.ex!=EX)};
+const store=()=>{ALL[EX]={...(ALL[EX]||{}),inp,quota:$('quota').value,c14:$('c14').value};ALL.ex=EX;try{localStorage.setItem('rw25',JSON.stringify(ALL))}catch{}};
+loadEx();
+document.querySelectorAll('input[name=ex]').forEach(i=>i.addEventListener('change',()=>{if(!i.checked)return;store();MEM[EX]={files,real};EX=i.value;loadEx();store();({files,real}=MEM[EX]||{files:[readBinance(SAMPLE)],real:false});open.clear();tried.clear();$('auto').textContent='';$('ask').hidden=$('retry').hidden=true;$('msg').textContent='';draw()}));
+const OTH=()=>EX=='binance'?'coinbase':'binance',NM=e=>e=='coinbase'?'Coinbase':'Binance',RIGO=e=>e=='coinbase'&&ALL.binance?.res?'RW2':'RW1';
+function both(){const o=ALL[OTH()]?.res;if(!real||!o)return null;const me={...T,c14:c14(),quota:$('quota').value,at:null};const L=[[EX,me],[OTH(),o]].sort((a,b)=>a[0]>b[0]?1:-1).map(([e,x])=>({ex:NM(e),rigo:RIGO(e),...x,live:e==EX||!!MEM[e]?.real}));
+return{L,v7:L.reduce((s,x)=>s+x.v7,0),v8:L.reduce((s,x)=>s+x.v8,0),ic:L.reduce((s,x)=>s+x.ic,0),missing:L.reduce((s,x)=>s+x.missing,0)}}
+const link=(c,d,q)=>`https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(c+q)}&interval=1d&startTime=${D0+d*DAY}&limit=1`;
+function ed(x,k,S){const u=(inp[x.c]||{})[k],id=k+'-'+x.c;return `<div><label for="${esc(id)}">Prezzo unitario al ${dstr(S.d)}${S.src?` (${esc(S.src)})`:' <span class="miss">manca</span>'}</label><div class="px"><input id="${esc(id)}" data-c="${esc(x.c)}" data-k="${k}" placeholder="${S.p===null?'prezzo':esc(qf(S.p))}" value="${u&&isFinite(u.v)?esc(String(u.v).replace('.',',')):''}"><select data-c="${esc(x.c)}" data-u="${k}" aria-label="Valuta"><option>€</option><option${u&&u.u=='$'?' selected':''}>$</option></select></div><small>Da Binance: <a target="_blank" rel="noopener" data-c="${esc(x.c)}" data-lk="${k}" data-q="€" href="${link(x.c,S.d,'EUR')}">in euro</a> o <a target="_blank" rel="noopener" data-c="${esc(x.c)}" data-lk="${k}" data-q="$" href="${link(x.c,S.d,'USDT')}">in dollari</a>: copia tutto il testo e incollalo qui.</small></div>`}
+function qed(x,k,l,v){const u=(inp[x.c]||{})[k];return `<div><label for="${k}-${esc(x.c)}">${l}</label><input id="${k}-${esc(x.c)}" data-c="${esc(x.c)}" data-k="${k}" inputmode="decimal" placeholder="${esc(qf(v))}" value="${isFinite(u)?esc(String(u).replace('.',',')):''}"></div>`}
+function mkWarn(flags,files,real){const w=[];if(!real)return w;
+if(flags.min>=0)w.push(`<b>Storico incompleto?</b> Il primo movimento è del ${dstr(flags.min)}. Se avevi già cripto al 1° gennaio 2025, scarica anche gli anni precedenti o inserisci le quantità iniziali qui sotto.`);
+if(flags.max<364)w.push(`<b>Ultimo movimento ${dstr(flags.max)}.</b> Verifica che il file arrivi al 31/12/2025.`);
+if(flags.neg.length)w.push(`<b>Saldi negativi</b> per ${esc(flags.neg.join(', '))}: manca una parte dello storico. Correggi le quantità.`);
+if(flags.wd.size)w.push(`<b>Prelievi cripto</b> (${esc([...flags.wd].join(', '))}): se sono andati su un tuo wallet, vanno dichiarati anche lì.`);
+if(flags.loan)w.push('<b>Prestiti:</b> i saldi vanno verificati a mano.');
+const bad=files.reduce((s,f)=>s+f.bad,0);if(bad)w.push(`<b>${bad} righe non lette</b> e quindi escluse.`);return w}
+const fmeta=fs=>fs.map(f=>({name:f.name,n:f.rows.length,min:f.rows.reduce((m,r)=>Math.min(m,r.day),1e9),max:f.rows.reduce((m,r)=>Math.max(m,r.day),-1e9)}));
+function draw(){
+const all=merge(files.map(f=>f.rows)),r=analyse(all,real?inp:{});C=r.coins;flags=r.flags;const quota=num($('quota').value)||100;T=total(C,quota);
+$('clear').hidden=!real;
+$('status').innerHTML=real?`<b>${e0(all.length)} movimenti</b> da ${files.length} file, dal ${dstr(flags.min)} al ${dstr(flags.max)}.`:'<b>Dati di esempio.</b> Carica il tuo CSV per vedere i tuoi valori.';
+if(real){ALL[EX]={...(ALL[EX]||{}),res:{v7:T.v7,v8:T.v8,days:T.days,ic:T.ic,missing:T.missing,c14:$('c14').value||(flags.sell?'3':'5'),quota:$('quota').value,at:new Date().toLocaleDateString('it-IT')}};store()}
+const B=both();
+$('rwt').textContent='Rigo '+(real?RIGO(EX):'RW1')+' · '+EXN()+(real?'':' (esempio)');
+$('v7').textContent=e0(T.v7);$('v8').textContent=e0(T.v8);$('v10').textContent=T.days;$('v33').textContent=$('v34').textContent=e0(T.ic);$('vrw8').textContent=e0(B?B.ic:T.ic);
+$('c14').options[0].textContent='auto: '+(flags.sell?3:5);
+$('rwn').innerHTML=(T.missing?`<b class="miss">Totali parziali: mancano prezzi per ${T.missing} ${T.missing==1?'moneta':'monete'}.</b> `:'')+(B?'':(T.ic<=12?`Con un totale RW8 fino a 12 € l'imposta non si versa, ma il quadro va compilato.`:`Imposta da versare: ${e0(T.ic)} €.`)+(real?` Se hai usato anche ${NM(OTH())}, sceglilo in alto e carica il suo CSV: l'app somma i due exchange.`:''));
+$('both').hidden=!B;if(B)$('both').innerHTML=`<h3>Totale Binance + Coinbase</h3><div class="scroll"><table><thead><tr><th>Rigo</th><th>Col. 7 €</th><th>Col. 8 €</th><th>Giorni</th><th>IC €</th></tr></thead><tbody>${B.L.map(x=>`<tr><td>${x.rigo} ${x.ex}${x.missing?' <span class="miss">parziale</span>':''}</td><td>${e0(x.v7)}</td><td>${e0(x.v8)}</td><td>${x.days}</td><td>${e0(x.ic)}</td></tr>`).join('')}<tr class="tot"><td>Totale</td><td>${e0(B.v7)}</td><td>${e0(B.v8)}</td><td></td><td>${e0(B.ic)}</td></tr></tbody></table></div><p style="margin:10px 0 0">Nel modello vanno due righi separati; il rigo RW8 riporta il totale dell'imposta: <b>col. 1 e col. 5 = ${e0(B.ic)} €</b>. ${B.ic<=12?'Fino a 12 € non si versa nulla, ma il quadro va compilato.':`Da versare con F24, codice 1727: ${e0(B.ic)} €.`}</p>${B.L.filter(x=>!x.live).map(x=>`<p class="m" style="margin:6px 0 0">${x.ex}: valori dell'ultimo calcolo, del ${esc(x.at||'')}. Per aggiornarli, sceglilo in alto e ricarica il suo CSV.</p>`).join('')}`;
+WARN=mkWarn(flags,files,real);const w=WARN;
+$('warns').innerHTML=w.map(x=>`<p class="warn">${x}</p>`).join('')+'<p style="margin:0"><b>Scadenza:</b> il termine del 2 novembre 2026 è passato. La dichiarazione tardiva si invia entro il 1° febbraio 2027; con RW in ritardo sono previste sanzioni. Se hai già inviato la dichiarazione senza RW, serve un\'integrativa.</p>';
+$('coins').innerHTML=C.map(x=>`<div class="coin"><div class="top"><b>${esc(x.c)}</b><span><i>Q.tà 1/1</i>${qf(x.open)}</span><span><i>Q.tà 31/12</i>${qf(x.end)}</span><span><i>Iniziale €</i>${x.A.v===null?'<span class="miss">manca</span>':e2(x.A.v)}</span><span><i>Finale €</i>${x.B.v===null?'<span class="miss">manca</span>':e2(x.B.v)}</span><span><i>${x.days} giorni, IC €</i>${x.ic===null?'–':e2(x.ic)}</span></div>${real?`<details data-c="${esc(x.c)}"${open.has(x.c)?' open':''}><summary>Modifica ${esc(x.c)}</summary><div class="ed">${qed(x,'open','Quantità al 1/1/2025',x.open)}${qed(x,'end','Quantità al 31/12/2025',x.end)}${ed(x,'pA',x.A)}${ed(x,'pB',x.B)}</div></details>`:''}</div>`).join('')||'<p>Nessuna cripto detenuta nel 2025 in questi file.</p>';
+$('coins').querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open.add(d.dataset.c):open.delete(d.dataset.c))}
+const tried=new Set;let busy=false,again=false;
+const getDay=async d=>{for(const k of[0,1,-1])try{return(await Promise.race([import(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${apiDate(d,k)}/v1/currencies/eur.min.json/+esm`),new Promise((_,no)=>setTimeout(()=>no(Error('tempo')),12000))])).eur}catch{}return null};
+async function autoload(){if(!real)return;if(busy){again=true;return}
+const need=new Map;for(const x of C)for(const S of[x.A,x.B])if(S.v===null&&!tried.has(x.c+'|'+S.d))(need.get(S.d)||need.set(S.d,new Set).get(S.d)).add(x.c);
+if(!need.size)return;busy=true;let ok=0,ko=0,net=0,n=0;const jobs=[...need];
+const work=async()=>{for(let j;j=jobs.shift();){const[d,cs]=j,t=await getDay(d);n++;$('auto').textContent=`Recupero prezzi: ${n} date su ${need.size}…`;for(const c of cs){tried.add(c+'|'+d);if(!t){net++;continue}const p=autoPrice(c,t[c.toLowerCase()]);if(p){AUTO[c+'|'+d]=p;ok++}else ko++}}};
+await Promise.all([work(),work(),work()]);busy=false;draw();
+const tot=C.filter(x=>x.A.v===null||x.B.v===null).length;$('auto').textContent=`Prezzi recuperati: ${ok}.`+(tot?` Non trovati per ${tot} ${tot==1?'moneta':'monete'}`+(net?' (alcune date non raggiungibili)':'')+': copia la richiesta e incollala nella chat con Claude.':'');$('ask').hidden=!tot;
+if(again){again=false;autoload()}}
+$('retry').onclick=()=>{tried.clear();autoload()};
+$('ask').onclick=async()=>{const L=[];for(const x of C)for(const[S,n]of[[x.A,'iniziale'],[x.B,'finale']])if(S.v===null)L.push(`${x.c}: prezzo ${n} al ${S.d==-1?'01/01/2025':dstr(S.d)}`);try{await navigator.clipboard.writeText('Recupera da CoinMarketCap questi prezzi per il quadro RW e inseriscili nell\'app:\n'+L.join('\n'));$('auto').textContent='Richiesta copiata: incollala nella chat con Claude.'}catch{$('auto').textContent='Copia non riuscita.'}};
+$('coins').addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;const I=inp[c]=inp[c]||{};
+if(t.dataset.u){const k=t.dataset.u;I[k]={...(I[k]||{}),u:t.value}}else{const k=t.dataset.k;let v;
+if(k[0]=='p'){v=NaN;try{const j=JSON.parse(t.value);v=Array.isArray(j)?+(Array.isArray(j[0])?j[0][4]:j[4]):num(t.value)}catch{v=num(t.value)}
+const u=I[k]?.u||'€';if(v>=0)I[k]={v,u};else I[k]={u}}else{v=num(t.value);if(v>=0)I[k]=v;else delete I[k]}
+if(t.value.trim()&&!(v>=0))$('msg').textContent='Valore non leggibile per '+c}
+store();draw();autoload()});
+$('coins').addEventListener('click',e=>{const a=e.target.closest('a[data-lk]');if(!a)return;const c=a.dataset.c,k=a.dataset.lk,I=inp[c]=inp[c]||{};if(isFinite(I[k]?.v))return;I[k]={u:a.dataset.q};store();const s=a.closest('.ed').querySelector(`select[data-u="${k}"]`);if(s)s.value=a.dataset.q});
+for(const i of['quota','c14'])$(i).addEventListener('change',()=>{store();draw()});
+const zipLib=()=>window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>no(Error('impossibile aprire lo ZIP: estrailo e carica il CSV'));document.head.append(s)});
+$('file').addEventListener('change',async e=>{const list=[...e.target.files],errs=[],got=[];e.target.value='';$('status').textContent='Lettura in corso…';
+for(const f of list)try{let texts;if(/\.zip$/i.test(f.name)){await zipLib();const z=await JSZip.loadAsync(f);texts=await Promise.all(Object.values(z.files).filter(x=>/\.csv$/i.test(x.name)&&!/__MACOSX/.test(x.name)).map(x=>x.async('string')));if(!texts.length)throw Error('nessun CSV nello ZIP')}else texts=[await f.text()];
+for(const t of texts){let r;try{r=PARSE[EX](t)}catch(x){const o=EX=='binance'?'coinbase':'binance';let ok=false;try{ok=PARSE[o](t).rows.length>0}catch{}throw ok?Error(`sembra un CSV di ${o=='coinbase'?'Coinbase':'Binance'}: sceglilo in alto e ricarica il file`):x}if(!r.rows.length)throw Error('nessun movimento leggibile');got.push({...r,name:f.name})}}catch(x){errs.push(f.name+': '+x.message)}
+if(got.length){if(!real){files=[];real=true}files.push(...got)}draw();$('ask').hidden=true;$('retry').hidden=!real;autoload();
+if(errs.length){const p=document.createElement('p');p.className='warn';p.textContent=errs.join(' · ');$('status').append(p)}});
+$('clear').onclick=()=>{if(ALL[EX])delete ALL[EX].res;$('auto').textContent='';$('ask').hidden=$('retry').hidden=true;inp={};real=false;open.clear();files=[readBinance(SAMPLE)];$('quota').value='100';$('c14').value='';tried.clear();store();draw()};
+const c14=()=>$('c14').value||(flags.sell?'3':'5');
+$('copy').onclick=async()=>{const B=both();const s=B?`Quadro RW 2025 (Redditi PF 2026) - Binance + Coinbase\n`+B.L.map(x=>`${x.rigo} ${x.ex}: col.1=1; col.3=21; col.5=${x.quota||100}; col.6=1; col.7=${x.v7}; col.8=${x.v8}; col.10=${x.days}; col.14=${x.c14}; col.33=${x.ic}; col.34=${x.ic}`).join('\n')+`\nRW8: col.1=${B.ic}; col.5=${B.ic}`+(B.missing?'\nATTENZIONE: totali parziali, prezzi mancanti':''):`Quadro RW 2025 (Redditi PF 2026) - ${EXN()}${real?'':' - ESEMPIO'}\nRW1: col.1=1; col.3=21; col.5=${$('quota').value}; col.6=1; col.7=${T.v7}; col.8=${T.v8}; col.10=${T.days}; col.14=${c14()}; col.33=${T.ic}; col.34=${T.ic}\nRW8: col.1=${T.ic}; col.5=${T.ic}${T.missing?'\nATTENZIONE: totali parziali, prezzi mancanti: '+T.missing:''}`;try{await navigator.clipboard.writeText(s);$('msg').textContent='Copiato.'}catch{$('msg').textContent='Copia non riuscita.'}};
+$('pdf').onclick=async()=>{const M=s=>$('msg').textContent=s;if(!real)return M('Carica prima il tuo CSV.');if(!dl)return M('Il salvataggio non è disponibile qui: apri la pagina nell\'app Claude o nel browser.');
+const tx=document.createElement('div'),plain=W=>W.map(w=>{tx.innerHTML=w;return tx.textContent}),warn=plain(WARN);let X=null;const o=OTH(),m=MEM[o];
+if(both()&&m?.real){const s=ALL[o]||{},q=num(s.quota)||100,r=analyse(merge(m.files.map(f=>f.rows)),s.inp||{}),T2=total(r.coins,q);X={ex:NM(o),rigo:RIGO(o),C:r.coins,T:T2,quota:q,c14:s.c14||(r.flags.sell?'3':'5'),files:fmeta(m.files),warn:plain(mkWarn(r.flags,m.files,true)),flags:r.flags}}
+try{let P={ex:EXN(),rigo:RIGO(EX),C,T,quota:num($('quota').value)||100,c14:c14(),warn,flags,files:fmeta(files)};if(X&&X.rigo=='RW1')[P,X]=[X,P];const u=makePdf({...P,B:both(),X,now:new Date().toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'})});
+await dl.save({filename:'Prospetto-RW-2025-'+(both()?'Binance-Coinbase':EXN())+'-commercialista.pdf',data:u});M('PDF pronto.')}catch(x){M(x&&x.code=='declined'?'Salvataggio annullato.':'PDF non creato'+(x&&x.code?' ('+x.code+')':'')+'.')}};
+const n=x=>x===null?'':String(x).replace('.',',');
+$('save').onclick=async()=>{const L=[['Moneta','Q.tà 1/1/2025','Data iniziale','Q.tà iniziale','Prezzo iniziale EUR','Fonte','Valore iniziale EUR','Q.tà 31/12/2025','Data finale','Q.tà finale','Prezzo finale EUR','Fonte','Valore finale EUR','Giorni','IC EUR']];for(const x of C)L.push([x.c,n(x.open),dstr(x.A.d),n(x.A.q),n(x.A.p),x.A.src,n(x.A.v),n(x.end),dstr(x.B.d),n(x.B.q),n(x.B.p),x.B.src,n(x.B.v),x.days,n(x.ic)]);
+L.push([]);L.push(['RIGO RW1'+(real?'':' ESEMPIO')+(T.missing?' PARZIALE':''),'','','','','',T.v7,'','','','','',T.v8,T.days,T.ic]);
+try{await dl.save({filename:'prospetto-RW-2025-'+EXN()+'.csv',data:'﻿'+L.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')});$('msg').textContent=''}catch{$('msg').textContent='Download annullato.'}};
+files=[readBinance(SAMPLE)];draw();
+window.claude?.use?.('downloads').then(d=>{if(d){dl=d;$('save').hidden=false}}).catch(()=>{});
+if(!window.claude?.use){dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:/\.pdf$/.test(filename)?'application/pdf':'text/csv'})),l=document.createElement('a');l.href=u;l.download=filename;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4e3);return{status:'saved'}}};$('save').hidden=false}
+}
+</script></body></html>
